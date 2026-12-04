@@ -349,11 +349,20 @@ h3 {
 input[type='number']::-webkit-inner-spin-button {
   display: none;
 }
+/* งดภาพเคลื่อนไหว: เครื่องตั้งให้ลด (เว้นแต่เลือก “เปิด” ในแอป) หรือเลือก “ปิด” ในแอป */
 @media (prefers-reduced-motion: reduce) {
-  * {
+  html:not([data-motion='on']) *,
+  html:not([data-motion='on']) *::before,
+  html:not([data-motion='on']) *::after {
     transition: none !important;
     animation: none !important;
   }
+}
+html[data-motion='off'] *,
+html[data-motion='off'] *::before,
+html[data-motion='off'] *::after {
+  transition: none !important;
+  animation: none !important;
 }
 .range {
   accent-color: var(--accent);

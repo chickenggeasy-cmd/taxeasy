@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react'
 import { setLang, useLang, useT, type Lang } from '../lib/lang'
-import { loadSettings, saveSettings, type ColorVisionSetting, type DisplaySettings as Settings, type ThemeSetting } from '../lib/settings'
+import { loadSettings, saveSettings, systemReducesMotion, type ColorVisionSetting, type DisplaySettings as Settings, type MotionSetting, type ThemeSetting } from '../lib/settings'
 import { Segmented } from './ui'
 
 const THEMES: { value: ThemeSetting; label: [string, string] }[] = [
   { value: 'system', label: ['ตามเครื่อง', 'Auto'] },
   { value: 'light', label: ['สว่าง', 'Light'] },
   { value: 'dark', label: ['มืด', 'Dark'] },
+]
+
+const MOTION: { value: MotionSetting; label: [string, string] }[] = [
+  { value: 'system', label: ['ตามเครื่อง', 'Auto'] },
+  { value: 'on', label: ['เปิด', 'On'] },
+  { value: 'off', label: ['ปิด', 'Off'] },
 ]
 
 const VISION: { value: ColorVisionSetting; label: [string, string]; hint: [string, string] }[] = [
@@ -53,6 +59,7 @@ export function DisplaySettings({ raised }: { raised: boolean }) {
   const [settings, setSettings] = useState<Settings>(loadSettings)
   const t = useT()
   const lang = useLang()
+  const reducedBySystem = systemReducesMotion()
 
   const update = (patch: Partial<Settings>) => {
     const next = { ...settings, ...patch }
@@ -106,6 +113,26 @@ export function DisplaySettings({ raised }: { raised: boolean }) {
                 <h2 className="text-base font-semibold">{t('ธีม', 'Theme')}</h2>
                 <Segmented label={t('ธีม', 'Theme')} value={settings.theme} options={THEMES.map((o) => ({ value: o.value, label: t(...o.label) }))} onChange={(theme) => update({ theme })} />
                 <p className="text-sm text-muted">{t('“ตามเครื่อง” จะสลับสว่าง/มืดตามที่ตั้งไว้ในมือถือหรือคอม', '“Auto” follows the light or dark setting of your phone or computer.')}</p>
+              </section>
+
+              <section className="flex flex-col gap-2">
+                <h2 className="text-base font-semibold">{t('ภาพเคลื่อนไหว', 'Motion')}</h2>
+                <Segmented label={t('ภาพเคลื่อนไหว', 'Motion')} value={settings.motion} options={MOTION.map((o) => ({ value: o.value, label: t(...o.label) }))} onChange={(motion) => update({ motion })} />
+                {reducedBySystem && settings.motion === 'system' ? (
+                  <p className="rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent">
+                    {t(
+                      'เครื่องนี้ตั้งให้ลดภาพเคลื่อนไหวไว้ (เช่น Windows ปิด “Animation effects”) ปุ่ม หน้าจอ และตัวเลขจึงนิ่ง เลือก “เปิด” ถ้าอยากให้ขยับ',
+                      'This device asks apps to reduce motion (for example, Windows “Animation effects” is off), so buttons, screens and numbers stay still. Choose “On” to see the animations.',
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted">
+                    {t(
+                      'ปุ่มเด้ง หน้าจอเลื่อน และตัวเลขวิ่งเมื่อยอดเปลี่ยน เลือก “ปิด” ถ้าอยากให้หน้าจอนิ่ง',
+                      'Bouncy buttons, sliding screens and numbers that count to new totals. Choose “Off” for a still screen.',
+                    )}
+                  </p>
+                )}
               </section>
 
               <section className="flex flex-col gap-2">

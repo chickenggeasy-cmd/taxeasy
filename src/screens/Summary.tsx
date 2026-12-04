@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Art } from '../components/Art'
 import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Icon, IconTile, type IconName } from '../components/icons'
@@ -20,7 +20,7 @@ function Row({ label, value, strong, sign }: { label: string; value: number; str
         {label}
       </span>
       <span className="num shrink-0">
-        <AnimatedNumber value={value} />
+        <AnimatedNumber value={value} flash />
       </span>
     </div>
   )
@@ -28,12 +28,24 @@ function Row({ label, value, strong, sign }: { label: string; value: number; str
 
 export function Verdict({ result }: { result: TaxResult }) {
   const t = useT()
+  const lang = useLang()
   const refund = result.balance < 0
   const zero = Math.abs(result.balance) < 0.005
   const amount = useAnimatedNumber(Math.abs(result.balance))
   const tone = zero ? 'bg-accent-soft text-accent' : refund ? 'bg-refund-soft text-refund' : 'bg-due-soft text-due'
+  // กะพริบเบา ๆ เมื่อยอดเปลี่ยน (เหมือนแถบผลด้านล่างบนมือถือ) ไม่กะพริบตอนเพิ่งแสดง
+  const [pulse, setPulse] = useState(0)
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    setPulse((p) => p + 1)
+  }, [result.balance])
   return (
-    <div className={`flex items-center gap-3 rounded-3xl p-5 transition-colors duration-300 ${tone}`}>
+    <div className={`relative isolate flex items-center gap-3 overflow-hidden rounded-3xl p-5 transition-colors duration-300 ${tone}`}>
+      {pulse > 0 && <span key={pulse} aria-hidden className="anim-pulse pointer-events-none absolute inset-0 -z-10" />}
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-sm font-semibold">
           <span aria-hidden className="text-xs">{zero ? '●' : refund ? '▲' : '▼'}</span>
@@ -45,7 +57,15 @@ export function Verdict({ result }: { result: TaxResult }) {
         </p>
         <p className="num font-display text-[2.6rem] leading-tight font-semibold tracking-tight">฿{fmt(Math.round(amount))}</p>
         <p className="num text-sm text-ink/80">
-          {t(`ภาษีทั้งปี ${fmt(result.tax)} บาท · จ่ายไปแล้ว ${fmt(result.credits)} บาท`, `Tax for the year ฿${fmt(result.tax)} · already paid ฿${fmt(result.credits)}`)}
+          {lang === 'en' ? (
+            <>
+              Tax for the year ฿<AnimatedNumber value={result.tax} /> · already paid ฿<AnimatedNumber value={result.credits} />
+            </>
+          ) : (
+            <>
+              ภาษีทั้งปี <AnimatedNumber value={result.tax} /> บาท · จ่ายไปแล้ว <AnimatedNumber value={result.credits} /> บาท
+            </>
+          )}
         </p>
       </div>
       {refund && !zero && (

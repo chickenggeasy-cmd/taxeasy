@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+import { motionReduced } from './settings'
 
 /** ตัวเลขที่ค่อย ๆ วิ่งไปหาค่าใหม่ (ease-out) เมื่อค่าเปลี่ยน */
 export function useAnimatedNumber(target: number, duration = 450): number {
@@ -9,7 +8,7 @@ export function useAnimatedNumber(target: number, duration = 450): number {
   const frame = useRef(0)
 
   useEffect(() => {
-    if (reduceMotion() || from.current === target) {
+    if (motionReduced() || from.current === target) {
       from.current = target
       setValue(target)
       return

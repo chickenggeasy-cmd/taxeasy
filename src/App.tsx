@@ -47,9 +47,9 @@ function pickYear(years: number[]): number {
   return years.includes(want) ? want : years[years.length - 1]
 }
 
-function Icon({ d }: { d: string }) {
+function Icon({ d, size = 24 }: { d: string; size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
   )
@@ -282,8 +282,12 @@ export default function App() {
                 onClick={() => go(tb.id)}
                 aria-current={tab === tb.id ? 'page' : undefined}
                 data-active={tab === tb.id}
-                className={`rounded-xl px-3 py-2 font-semibold ${tab === tb.id ? 'text-accent' : 'text-muted hover:text-ink'}`}
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold ${tab === tb.id ? 'text-accent' : 'text-muted hover:text-ink'}`}
               >
+                {/* ไอคอนแบบเดียวกับเมนูล่างบนมือถือ (จอแคบกว่า 1024 แสดงแค่ชื่อ จะได้ไม่ล้น) */}
+                <span className="hidden lg:block">
+                  <Icon d={tb.icon} size={18} />
+                </span>
                 {t(...tb.label)}
               </button>
             ))}
@@ -354,9 +358,9 @@ export default function App() {
               <div className="card rounded-3xl p-4">
                 {(
                   [
-                    [t('เงินได้ทั้งปี', 'Total income'), <AnimatedNumber value={result.totalIncome} />],
-                    [t('หักค่าใช้จ่าย + ลดหย่อน', 'Expenses + deductions'), <AnimatedNumber value={result.totalExpense + result.elderlyExemption + result.totalDeductions} />],
-                    [t('เงินได้สุทธิ', 'Net taxable income'), <AnimatedNumber value={result.netIncome} />],
+                    [t('เงินได้ทั้งปี', 'Total income'), <AnimatedNumber value={result.totalIncome} flash />],
+                    [t('หักค่าใช้จ่าย + ลดหย่อน', 'Expenses + deductions'), <AnimatedNumber value={result.totalExpense + result.elderlyExemption + result.totalDeductions} flash />],
+                    [t('เงินได้สุทธิ', 'Net taxable income'), <AnimatedNumber value={result.netIncome} flash />],
                     [t('ฐานภาษีสูงสุด', 'Top tax rate'), `${Math.round(result.marginalRate * 100)}%`],
                   ] as [string, ReactNode][]
                 ).map(([k, v]) => (
