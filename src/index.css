@@ -293,7 +293,8 @@ html {
   display: inline-block;
   animation: pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-/* แถบผลลัพธ์กะพริบเบา ๆ เมื่อยอดเปลี่ยน */
+/* แถบผลลัพธ์กะพริบเบา ๆ เมื่อยอดเปลี่ยน
+   ปกติมองไม่เห็น (opacity 0) โผล่เฉพาะระหว่างแอนิเมชัน ถ้าเครื่องปิดแอนิเมชันจะไม่มีวันค้างเป็นสีทึบทับตัวเลข */
 @keyframes pulse-fade {
   from {
     opacity: 0.22;
@@ -304,7 +305,8 @@ html {
 }
 .anim-pulse {
   background: currentColor;
-  animation: pulse-fade 700ms ease-out both;
+  opacity: 0;
+  animation: pulse-fade 700ms ease-out;
 }
 /* ไฮไลต์ที่เลื่อนไปหาตัวเลือก (useIndicator) */
 .indicator {
@@ -430,13 +432,40 @@ h3 {
 input[type='number']::-webkit-inner-spin-button {
   display: none;
 }
-/* งดภาพเคลื่อนไหว: เครื่องตั้งให้ลด (เว้นแต่เลือก “เปิด” ในแอป) หรือเลือก “ปิด” ในแอป */
-@media (prefers-reduced-motion: reduce) {
+/*
+ * เครื่องตั้งให้ลดภาพเคลื่อนไหว และไม่ได้เลือก “เปิด” ในแอป
+ * - มือถือ/แท็บเล็ต (จอสัมผัส): งดทั้งหมดเหมือนเดิม
+ * - คอม (มีเมาส์ เช่น Windows ปิด Animation effects): งดทุกอย่างที่เคลื่อนที่ (เลื่อน ขยาย เด้ง ตัวเลขวิ่ง)
+ *   แต่ยังค่อย ๆ เปลี่ยนสีและจางเข้า หน้าจอจะได้ไม่แข็ง
+ */
+@media (prefers-reduced-motion: reduce) and (hover: none), (prefers-reduced-motion: reduce) and (pointer: coarse) {
   html:not([data-motion='on']) *,
   html:not([data-motion='on']) *::before,
   html:not([data-motion='on']) *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  html:not([data-motion='on']) *,
+  html:not([data-motion='on']) *::before,
+  html:not([data-motion='on']) *::after {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, box-shadow, opacity, filter, fill, stroke !important;
+    animation: none !important;
+  }
+  /* หน้าใหม่ แผงข้าง หน้าต่างตั้งค่า: จางเข้าแทนการเลื่อน */
+  html:not([data-motion='on']) :is(.anim-slide-next, .anim-slide-prev, .anim-screen, .anim-sheet, .anim-fade) {
+    animation: fade-in 220ms ease-out !important;
+  }
+  /* กะพริบเมื่อยอดเปลี่ยน (แค่สีจาง ๆ ไม่มีการเคลื่อนที่) */
+  html:not([data-motion='on']) .anim-pulse {
+    animation: pulse-fade 700ms ease-out !important;
+  }
+  html:not([data-motion='on']) .flash-up {
+    animation: flash-up 1s ease-out !important;
+  }
+  html:not([data-motion='on']) .flash-down {
+    animation: flash-down 1s ease-out !important;
   }
 }
 html[data-motion='off'] *,

@@ -261,7 +261,7 @@ export default function App() {
   return (
     <div className="min-h-full">
       <header
-        className={`sticky top-[env(safe-area-inset-top,0px)] z-20 border-b bg-paper/85 backdrop-blur-xl backdrop-saturate-150 transition-[border-color,box-shadow] duration-300 before:fixed before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top,0px)] before:bg-paper ${
+        className={`sticky top-[env(safe-area-inset-top,0px)] z-20 border-b bg-paper/85 backdrop-blur-xl backdrop-saturate-150 md:bg-paper/95 transition-[border-color,box-shadow] duration-300 before:fixed before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top,0px)] before:bg-paper ${
           scrolled ? 'border-line shadow-[0_10px_24px_-20px_rgb(20_26_46/0.45)]' : 'border-transparent'
         }`}
       >

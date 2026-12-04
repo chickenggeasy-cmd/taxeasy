@@ -57,15 +57,40 @@ export function Verdict({ result }: { result: TaxResult }) {
         </p>
         <p className="num font-display text-[2.6rem] leading-tight font-semibold tracking-tight">฿{fmt(Math.round(amount))}</p>
         <p className="num text-sm text-ink/80">
-          {lang === 'en' ? (
-            <>
-              Tax for the year ฿<AnimatedNumber value={result.tax} /> · already paid ฿<AnimatedNumber value={result.credits} />
-            </>
-          ) : (
-            <>
-              ภาษีทั้งปี <AnimatedNumber value={result.tax} /> บาท · จ่ายไปแล้ว <AnimatedNumber value={result.credits} /> บาท
-            </>
-          )}
+          {/* มือถือ: แบบเดิม */}
+          <span className="md:hidden">
+            {lang === 'en' ? (
+              <>
+                Tax for the year ฿<AnimatedNumber value={result.tax} /> · already paid ฿<AnimatedNumber value={result.credits} />
+              </>
+            ) : (
+              <>
+                ภาษีทั้งปี <AnimatedNumber value={result.tax} /> บาท · จ่ายไปแล้ว <AnimatedNumber value={result.credits} /> บาท
+              </>
+            )}
+          </span>
+          {/* จอคอม: ตัดบรรทัดที่ “·” เท่านั้น ไม่ให้ “บาท” ตกไปอยู่บรรทัดใหม่คนเดียว */}
+          <span className="hidden md:inline">
+            {lang === 'en' ? (
+              <>
+                <span className="whitespace-nowrap">
+                  Tax for the year ฿<AnimatedNumber value={result.tax} /> ·
+                </span>{' '}
+                <span className="whitespace-nowrap">
+                  already paid ฿<AnimatedNumber value={result.credits} />
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="whitespace-nowrap">
+                  ภาษีทั้งปี <AnimatedNumber value={result.tax} /> บาท ·
+                </span>{' '}
+                <span className="whitespace-nowrap">
+                  จ่ายไปแล้ว <AnimatedNumber value={result.credits} /> บาท
+                </span>
+              </>
+            )}
+          </span>
         </p>
       </div>
       {refund && !zero && (
