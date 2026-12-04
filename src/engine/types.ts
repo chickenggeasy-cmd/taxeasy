@@ -85,6 +85,8 @@ export interface TaxRules {
     retirementCombined: number
     thaiEsg: RateMax | null
     thaiEsgxLtf: number
+    /** ThaiESGX เงินใหม่ แยกวงเงินจาก ThaiESG (มีเฉพาะปี 2568 ตั้งแต่ 2569 รวมกับ ThaiESG) */
+    thaiEsgxNew?: RateMax | null
     homeLoanInterest: number
     socialEnterprise: number
     politicalDonation: number
@@ -156,6 +158,7 @@ export interface TaxInput {
     ssf: number
     thaiEsg: number
     thaiEsgxLtf: number
+    thaiEsgxNew: number
     homeLoanInterest: number
     socialEnterprise: number
     politicalDonation: number

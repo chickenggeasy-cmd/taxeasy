@@ -33,6 +33,7 @@ export function emptyInput(): TaxInput {
       ssf: 0,
       thaiEsg: 0,
       thaiEsgxLtf: 0,
+      thaiEsgxNew: 0,
       homeLoanInterest: 0,
       socialEnterprise: 0,
       politicalDonation: 0,

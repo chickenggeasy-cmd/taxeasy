@@ -185,9 +185,16 @@ export function Deductions({ input, update, rules, result }: { input: TaxInput; 
         {r.thaiEsg &&
           money(
             'thaiEsg',
-            t('กองทุน ThaiESG / ThaiESGX (เงินใหม่)', 'ThaiESG / ThaiESGX fund (new money)'),
+            r.thaiEsgxNew ? t('กองทุน ThaiESG', 'ThaiESG fund') : t('กองทุน ThaiESG / ThaiESGX (เงินใหม่)', 'ThaiESG / ThaiESGX fund (new money)'),
             r.thaiEsg.max,
             t(`${pct(r.thaiEsg.rate)} ของเงินได้ · ไม่นับรวมกลุ่มเกษียณ`, `${pct(r.thaiEsg.rate)} of income · not part of the retirement group`),
+          )}
+        {r.thaiEsgxNew &&
+          money(
+            'thaiEsgxNew',
+            t('กองทุน ThaiESGX เงินใหม่ (ซื้อ 2 พ.ค.–30 มิ.ย. 2568)', 'ThaiESGX new money (bought 2 May–30 Jun 2568)'),
+            r.thaiEsgxNew.max,
+            t(`${pct(r.thaiEsgxNew.rate)} ของเงินได้ · แยกวงเงินจาก ThaiESG`, `${pct(r.thaiEsgxNew.rate)} of income · separate from the ThaiESG limit`),
           )}
         {r.thaiEsgxLtf > 0 && money('thaiEsgxLtf', t('ThaiESGX ส่วนที่สับเปลี่ยนจาก LTF', 'ThaiESGX switched from LTF'), r.thaiEsgxLtf)}
       </Section>

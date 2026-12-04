@@ -70,6 +70,8 @@ function validate_rules(mixed $r, ?int $expectYear = null): array
     foreach (['pensionInsurance', 'pvd', 'gpf', 'rmf'] as $k) if (!$rateMax($d[$k] ?? null)) $e[] = "deductions.$k ต้องมี rate และ max";
     foreach (['ssf', 'thaiEsg'] as $k) if (($d[$k] ?? null) !== null && !$rateMax($d[$k])) $e[] = "deductions.$k ต้องเป็น null หรือมี rate และ max";
     if (!array_key_exists('ssf', $d) || !array_key_exists('thaiEsg', $d)) $e[] = 'deductions ต้องมี ssf และ thaiEsg (ใส่ null ถ้าไม่มีสิทธิ)';
+    // ThaiESGX เงินใหม่ แยกวงเงิน (มีเฉพาะบางปี ไม่ใส่ก็ได้)
+    if (($d['thaiEsgxNew'] ?? null) !== null && !$rateMax($d['thaiEsgxNew'])) $e[] = 'deductions.thaiEsgxNew ต้องเป็น null หรือมี rate และ max';
     if (!$rate($d['donationCapRate'] ?? null)) $e[] = 'deductions.donationCapRate ต้องอยู่ระหว่าง 0–1';
 
     $measures = $r['measures'] ?? null;

@@ -153,10 +153,11 @@ export function calculateTax(input: TaxInput, rules: TaxRules): TaxResult {
 
   // กลุ่มเกษียณ (รวมกันไม่เกิน retirementCombined)
   const pensionCap = Math.min(totalIncome * r.pensionInsurance.rate, r.pensionInsurance.max)
-  const pensionInBucket = clamp(d.pensionInsurance, pensionCap)
-  // เบี้ยบำนาญส่วนที่เกิน ย้ายไปใช้สิทธิประกันชีวิตที่เหลือได้
+  // เบี้ยบำนาญใช้สิทธิประกันชีวิตทั่วไปที่ยังเหลือได้ก่อน (ส่วนนี้ไม่นับในกลุ่มเกษียณ) ส่วนที่เหลือจึงใช้สิทธิบำนาญ
+  // เรียงแบบนี้ได้ลดหย่อนไม่น้อยกว่าการใช้สิทธิบำนาญก่อนเสมอ และได้มากกว่าเมื่อกลุ่มเกษียณชนเพดาน
   const lifeRoom = Math.max(0, Math.min(r.lifeInsurance - life, r.lifeHealthCombined - life - health))
-  const pensionOverflow = Math.min(Math.max(0, d.pensionInsurance - pensionInBucket), lifeRoom)
+  const pensionAsLife = Math.min(d.pensionInsurance, lifeRoom)
+  const pensionInBucket = clamp(d.pensionInsurance - pensionAsLife, pensionCap)
 
   const retirement = {
     pvd: clamp(d.pvd, Math.min(income.salary * r.pvd.rate, r.pvd.max)),
@@ -182,9 +183,9 @@ export function calculateTax(input: TaxInput, rules: TaxRules): TaxResult {
     labelEn: 'Pension life insurance premiums',
     group: 'saving',
     claimed: d.pensionInsurance,
-    allowed: retirement.pension + pensionOverflow,
-    note: pensionOverflow > 0 ? `ใช้สิทธิประกันชีวิตที่เหลือ ${pensionOverflow.toLocaleString()} บาท` : undefined,
-    noteEn: pensionOverflow > 0 ? `Uses ${pensionOverflow.toLocaleString()} baht of the remaining life insurance allowance` : undefined,
+    allowed: retirement.pension + pensionAsLife,
+    note: pensionAsLife > 0 ? `ใช้สิทธิประกันชีวิตที่เหลือ ${pensionAsLife.toLocaleString()} บาท` : undefined,
+    noteEn: pensionAsLife > 0 ? `Uses ${pensionAsLife.toLocaleString()} baht of the remaining life insurance allowance` : undefined,
   })
   add({ id: 'pvd', label: 'กองทุนสำรองเลี้ยงชีพ (PVD)', labelEn: 'Provident fund (PVD)', group: 'saving', claimed: d.pvd, allowed: retirement.pvd, note: capNote, noteEn: capNoteEn })
   add({ id: 'gpf', label: 'กบข. / กองทุนสงเคราะห์ครูเอกชน', labelEn: 'GPF / Private school teachers welfare fund', group: 'saving', claimed: d.gpf, allowed: retirement.gpf, note: capNote, noteEn: capNoteEn })
@@ -195,8 +196,28 @@ export function calculateTax(input: TaxInput, rules: TaxRules): TaxResult {
     warningsEn.push(`SSF is no longer deductible in tax year ${rules.taxYear}`)
   }
   add({ id: 'rmf', label: 'กองทุน RMF', labelEn: 'RMF fund', group: 'saving', claimed: d.rmf, allowed: retirement.rmf, note: capNote, noteEn: capNoteEn })
+  // ปี 2568 ThaiESGX เงินใหม่มีวงเงินแยก ตั้งแต่ปี 2569 รวมกับ ThaiESG เป็นวงเงินเดียว
+  const esgxNew = r.thaiEsgxNew
   if (r.thaiEsg) {
-    add({ id: 'thaiEsg', label: 'กองทุน ThaiESG / ThaiESGX (เงินใหม่)', labelEn: 'ThaiESG / ThaiESGX fund (new money)', group: 'saving', claimed: d.thaiEsg, allowed: clamp(d.thaiEsg, Math.min(totalIncome * r.thaiEsg.rate, r.thaiEsg.max)) })
+    add({
+      id: 'thaiEsg',
+      label: esgxNew ? 'กองทุน ThaiESG' : 'กองทุน ThaiESG / ThaiESGX (เงินใหม่)',
+      labelEn: esgxNew ? 'ThaiESG fund' : 'ThaiESG / ThaiESGX fund (new money)',
+      group: 'saving',
+      claimed: d.thaiEsg,
+      allowed: clamp(d.thaiEsg, Math.min(totalIncome * r.thaiEsg.rate, r.thaiEsg.max)),
+    })
+  }
+  if (esgxNew) {
+    const claimed = d.thaiEsgxNew ?? 0
+    add({
+      id: 'thaiEsgxNew',
+      label: 'กองทุน ThaiESGX เงินใหม่ (แยกวงเงิน)',
+      labelEn: 'ThaiESGX fund, new money (separate limit)',
+      group: 'saving',
+      claimed,
+      allowed: clamp(claimed, Math.min(totalIncome * esgxNew.rate, esgxNew.max)),
+    })
   }
   if (r.thaiEsgxLtf > 0) {
     add({ id: 'thaiEsgxLtf', label: 'ThaiESGX (สับเปลี่ยนจาก LTF)', labelEn: 'ThaiESGX (switched from LTF)', group: 'saving', claimed: d.thaiEsgxLtf, allowed: clamp(d.thaiEsgxLtf, r.thaiEsgxLtf) })

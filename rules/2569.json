@@ -144,6 +144,7 @@
       "max": 300000
     },
     "thaiEsgxLtf": 50000,
+    "thaiEsgxNew": null,
     "homeLoanInterest": 100000,
     "socialEnterprise": 100000,
     "politicalDonation": 10000,

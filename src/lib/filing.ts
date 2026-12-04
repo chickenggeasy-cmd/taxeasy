@@ -118,14 +118,13 @@ export function filingSteps(input: TaxInput, result: TaxResult, rules: TaxRules,
         }
       if (d.id === 'disabledCare')
         return { label: t('อุปการะผู้พิการ', 'Disabled dependants supported'), value: t(`${input.deductions.disabledCare} คน`, String(input.deductions.disabledCare)) }
-      return {
-        label,
-        amount: d.claimed,
-        note:
-          d.claimed > d.allowed
-            ? t(`ใช้สิทธิได้ ${Math.round(d.allowed).toLocaleString()} บาท ระบบคิดเพดานให้เอง`, `Allowed: ${Math.round(d.allowed).toLocaleString()} baht; the system applies the cap`)
-            : undefined,
-      }
+      const capNote =
+        d.claimed > d.allowed
+          ? t(`ใช้สิทธิได้ ${Math.round(d.allowed).toLocaleString()} บาท ระบบคิดเพดานให้เอง`, `Allowed: ${Math.round(d.allowed).toLocaleString()} baht; the system applies the cap`)
+          : undefined
+      // เบี้ยบำนาญที่ใช้สิทธิประกันชีวิตทั่วไป บอกให้ผู้ใช้รู้ว่าแบ่งไปเท่าไร
+      const pensionNote = d.id === 'pensionInsurance' ? (lang === 'en' ? (d.noteEn ?? d.note) : d.note) : undefined
+      return { label, amount: d.claimed, note: [pensionNote, capNote].filter(Boolean).join(' · ') || undefined }
     })
   if (deductionFields.length) {
     steps.push({
@@ -258,7 +257,7 @@ export function documentChecklist(input: TaxInput, rules: TaxRules, lang: Lang =
     ),
   )
   add(
-    d.rmf + d.ssf + d.thaiEsg + d.thaiEsgxLtf > 0,
+    d.rmf + d.ssf + d.thaiEsg + d.thaiEsgxLtf + (d.thaiEsgxNew ?? 0) > 0,
     'funds',
     t('หนังสือรับรองการซื้อหน่วยลงทุน (RMF/ThaiESG)', 'Fund purchase certificates (RMF / ThaiESG)'),
     t('ขอจาก บลจ. หรือแอปที่ซื้อ เก็บไว้ทุกกองทุน', 'From the asset management company or the app you used; keep one for every fund'),
