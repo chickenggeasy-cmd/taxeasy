@@ -3,7 +3,7 @@
         'name' => 'taxeasy/server',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '665942b71eac6be6280bfd741260883295243963',
+        'reference' => '484b8cf32f06b08e2df316bb8133c216c863b1d9',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -154,7 +154,7 @@
         'taxeasy/server' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '665942b71eac6be6280bfd741260883295243963',
+            'reference' => '484b8cf32f06b08e2df316bb8133c216c863b1d9',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
