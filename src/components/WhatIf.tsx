@@ -3,6 +3,7 @@ import { calculateTax, progressiveTax } from '../engine/calculate'
 import type { TaxInput, TaxResult, TaxRules } from '../engine/types'
 import { fmt } from '../lib/format'
 import { useT } from '../lib/lang'
+import { AnimatedNumber } from './AnimatedNumber'
 import { IconTile } from './icons'
 import { TaxCurve } from './TaxCurve'
 
@@ -70,15 +71,19 @@ export function WhatIf({ input, rules, result }: { input: TaxInput; rules: TaxRu
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-paper p-3">
           <p className="text-xs text-muted">{t('ภาษีตอนนี้', 'Tax now')}</p>
-          <p className="num font-display text-2xl font-semibold">{fmt(result.tax)}</p>
+          <p className="num font-display text-2xl font-semibold">
+            <AnimatedNumber value={result.tax} />
+          </p>
         </div>
         <div className={`rounded-2xl p-3 ${!changed ? 'bg-paper' : diff > 0 ? 'bg-due-soft text-due' : 'bg-refund-soft text-refund'}`}>
           <p className="text-xs">{t('ถ้า…', 'What if…')}</p>
-          <p className="num font-display text-2xl font-semibold">{fmt(tax)}</p>
+          <p className="num font-display text-2xl font-semibold">
+            <AnimatedNumber value={tax} />
+          </p>
           {changed && (
             <p className="num text-xs font-semibold">
               {diff > 0 ? '▲' : diff < 0 ? '▼' : '●'} {diff > 0 ? '+' : ''}
-              {fmt(diff)}
+              <AnimatedNumber value={diff} />
             </p>
           )}
         </div>

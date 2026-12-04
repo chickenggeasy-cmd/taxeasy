@@ -140,23 +140,39 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-/* ตัดดีเลย์ตอนแตะบนมือถือ และให้ปุ่มยุบลงนิดหนึ่งตอนกด */
-button,
-a,
-input,
-textarea,
-label {
-  touch-action: manipulation;
+/* ตัดดีเลย์ตอนแตะบนมือถือ และให้ปุ่มยุบลงตอนกดแล้วเด้งกลับแบบสปริง
+   อยู่ใน @layer base เพื่อให้คลาส Tailwind (เช่น transition-all, active:scale-100) ใช้แทนได้เมื่อปุ่มนั้นต้องการ */
+@layer base {
+  button,
+  a,
+  input,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+  button {
+    transition:
+      transform 380ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      box-shadow 220ms ease,
+      opacity 180ms ease;
+  }
+  button:not(:disabled):active {
+    transform: scale(0.95);
+    transition-duration: 90ms;
+    transition-timing-function: ease-out;
+  }
+  /* ปุ่มใหญ่และการ์ดยุบน้อยกว่า ไม่อย่างนั้นดูยวบเกินไป */
+  button.w-full:not(:disabled):active,
+  button.card:not(:disabled):active {
+    transform: scale(0.985);
+  }
 }
-button {
-  transition:
-    transform 120ms ease,
-    background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
-}
-button:not(:disabled):active {
-  transform: scale(0.97);
+/* เลื่อนหน้าไปด้านข้างตอนเปลี่ยนแท็บโดยไม่ให้จอเลื่อนซ้ายขวาได้ */
+html {
+  overflow-x: clip;
 }
 
 /* ภาพเคลื่อนไหว */
@@ -238,6 +254,72 @@ button:not(:disabled):active {
   animation: sheet-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1);
   overscroll-behavior: contain;
 }
+
+/* เปลี่ยนแท็บ: เลื่อนมาจากทิศของแท็บที่กด */
+@keyframes slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+.anim-slide-next {
+  animation: slide-next 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anim-slide-prev {
+  animation: slide-prev 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* การ์ดเด้งขึ้นทีละใบเฉพาะตอนเปิดแอป หลังจากนั้นสลับแท็บได้ทันที */
+.motion-settled .anim-stagger > * {
+  animation: none;
+}
+/* ตัวเลขเด้งเบา ๆ เมื่อเปลี่ยน (ปุ่ม +/−) */
+@keyframes pop {
+  from {
+    transform: scale(1.35);
+  }
+}
+.anim-pop {
+  display: inline-block;
+  animation: pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* แถบผลลัพธ์กะพริบเบา ๆ เมื่อยอดเปลี่ยน */
+@keyframes pulse-fade {
+  from {
+    opacity: 0.22;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.anim-pulse {
+  background: currentColor;
+  animation: pulse-fade 700ms ease-out both;
+}
+/* ไฮไลต์ที่เลื่อนไปหาตัวเลือก (useIndicator) */
+.indicator {
+  pointer-events: none;
+  transition:
+    transform 440ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    width 440ms cubic-bezier(0.34, 1.25, 0.64, 1),
+    height 300ms ease,
+    opacity 200ms ease;
+  will-change: transform;
+}
+/* การ์ดที่กดได้ ยกขึ้นนิดหนึ่งเมื่อเอาเมาส์ชี้ (เฉพาะอุปกรณ์ที่มีเมาส์) */
+@media (hover: hover) {
+  button.card:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 2px 4px rgb(20 26 46 / 0.05),
+      0 18px 36px -18px rgb(35 64 201 / 0.3);
+  }
+}
 @media (min-width: 768px) {
   .anim-sheet {
     animation-name: panel-in;
@@ -257,9 +339,12 @@ h3 {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+/* อยู่ใน layer base เพื่อให้ช่องที่มีกรอบเรืองแสงของตัวเอง (outline-none) ไม่ถูกซ้อนกรอบเหลี่ยมอีกชั้น */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 input[type='number']::-webkit-inner-spin-button {
   display: none;

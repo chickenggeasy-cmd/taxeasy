@@ -4,6 +4,7 @@ import type { TaxInput, TaxRules } from '../engine/types'
 import { fmt, pct } from '../lib/format'
 import { useT } from '../lib/lang'
 import { IconTile } from './icons'
+import { AnimatedNumber } from './AnimatedNumber'
 import { MoneyField, Segmented } from './ui'
 
 type Update = (fn: (draft: TaxInput) => void) => void
@@ -81,14 +82,18 @@ export function BudgetPlanner({ input, rules, update }: { input: TaxInput; rules
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-2xl bg-refund-soft p-3 text-refund">
               <p className="text-xs font-semibold">▼ {t('ภาษีลดลง', 'Tax saved')}</p>
-              <p className="num font-display text-2xl font-semibold">{fmt(plan.saving)}</p>
+              <p className="num font-display text-2xl font-semibold">
+                <AnimatedNumber value={plan.saving} />
+              </p>
               <p className="num text-xs">
                 {t('คิดเป็น', 'That is')} {pct(plan.total ? plan.saving / plan.total : 0)} {t('ของเงินที่ลง', 'of the money invested')}
               </p>
             </div>
             <div className="rounded-2xl bg-paper p-3">
               <p className="text-xs text-muted">{t('ภาษีทั้งปี', 'Tax for the year')}</p>
-              <p className="num font-display text-2xl font-semibold">{fmt(plan.taxAfter)}</p>
+              <p className="num font-display text-2xl font-semibold">
+                <AnimatedNumber value={plan.taxAfter} />
+              </p>
               <p className="num text-xs text-muted">
                 {t('จากเดิม', 'was')} {fmt(plan.taxBefore)}
               </p>

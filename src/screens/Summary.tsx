@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Art } from '../components/Art'
+import { AnimatedNumber } from '../components/AnimatedNumber'
 import { Icon, IconTile, type IconName } from '../components/icons'
 import { FilingNotice } from '../components/FilingNotice'
 import { ShareCard } from '../components/ShareCard'
@@ -18,7 +19,9 @@ function Row({ label, value, strong, sign }: { label: string; value: number; str
         {sign && <span className="mr-1.5 inline-block w-3 text-muted">{sign}</span>}
         {label}
       </span>
-      <span className="num shrink-0">{fmt(value)}</span>
+      <span className="num shrink-0">
+        <AnimatedNumber value={value} />
+      </span>
     </div>
   )
 }

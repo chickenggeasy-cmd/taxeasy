@@ -123,7 +123,7 @@ export function Feedback({
                 role="radio"
                 aria-checked={category === c.value}
                 onClick={() => setCategory(c.value)}
-                className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${category === c.value ? 'border-accent bg-accent text-accent-ink' : 'border-line text-muted hover:text-ink'}`}
+                className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold ${category === c.value ? 'border-accent bg-accent text-accent-ink' : 'border-line text-muted hover:text-ink'}`}
               >
                 {t(c.label, c.labelEn)}
               </button>

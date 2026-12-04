@@ -95,7 +95,7 @@ export function TaxCurve({ rules, current, scenario }: { rules: TaxRules; curren
             `Tax by net income chart. Net income now ${fmt(current.net)} baht, tax ${fmt(current.tax)} baht`,
           )}
           tabIndex={0}
-          className="block touch-pan-y outline-none focus-visible:outline-2 focus-visible:outline-accent"
+          className="block touch-pan-y"
           onPointerMove={(e) => onMove(e.clientX)}
           onPointerDown={(e) => onMove(e.clientX)}
           onPointerLeave={() => setHover(null)}

@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { fmt } from '../lib/format'
 import { Art, type ArtName } from './Art'
+import { haptic } from '../lib/haptic'
 import { useT } from '../lib/lang'
+import { useIndicator } from '../lib/useIndicator'
 import { IconTile, type IconName } from './icons'
 
 /** หัวหน้าแต่ละแท็บ: ชื่อหน้า + ภาพประกอบ (ถ้ามีไฟล์ใน images/) */
@@ -20,17 +22,17 @@ export function PageHero({ title, subtitle, art }: { title: string; subtitle?: s
 export function Section({ title, subtitle, children, action, icon }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode; icon?: IconName }) {
   return (
     <section className="card rounded-3xl">
-      <header className="flex items-center justify-between gap-3 px-4 pt-4">
+      <header className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-5">
         <div className="flex min-w-0 items-center gap-3">
           {icon && <IconTile name={icon} />}
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">{title}</h2>
+            <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
             {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
           </div>
         </div>
         {action}
       </header>
-      <div className="flex flex-col gap-4 p-4">{children}</div>
+      <div className="flex flex-col gap-4 p-4 sm:p-5">{children}</div>
     </section>
   )
 }
@@ -76,14 +78,14 @@ export function MoneyField({
         {label}
       </label>
       <div
-        className={`flex items-center rounded-xl border bg-paper focus-within:border-accent ${capped ? 'border-due' : 'border-line'}`}
+        className={`flex items-center rounded-xl border bg-paper transition-[border-color,box-shadow] duration-200 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 ${capped ? 'border-due' : 'border-line'}`}
       >
         <input
           id={id}
           inputMode="decimal"
           autoComplete="off"
           placeholder="0"
-          className="num min-w-0 flex-1 bg-transparent px-3 py-3 text-right text-lg outline-none"
+          className="num min-w-0 flex-1 bg-transparent px-3 py-3 text-right text-xl font-semibold tracking-tight outline-none placeholder:font-normal placeholder:text-muted/60"
           value={text}
           onFocus={(e) => {
             setFocused(true)
@@ -137,10 +139,19 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
         <span className="block text-[15px] font-semibold">{label}</span>
         {hint && <span className="block text-sm text-muted">{hint}</span>}
       </span>
-      <input id={id} type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input
+        id={id}
+        type="checkbox"
+        className="peer sr-only"
+        checked={checked}
+        onChange={(e) => {
+          haptic()
+          onChange(e.target.checked)
+        }}
+      />
       <span
         aria-hidden
-        className="relative h-7 w-12 shrink-0 rounded-full bg-line transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-surface after:transition-transform peer-checked:after:translate-x-5"
+        className="relative h-7 w-12 shrink-0 rounded-full bg-line transition-colors duration-200 peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-accent after:absolute after:top-1 after:left-1 after:h-5 after:w-5 after:rounded-full after:bg-surface after:shadow-sm after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.34,1.56,0.64,1)] peer-checked:after:translate-x-5"
       />
     </label>
   )
@@ -156,11 +167,15 @@ export function Stepper({ label, value, onChange, max = 10, hint }: { label: str
         {hint && <span className="block text-sm text-muted">{hint}</span>}
       </span>
       <div className="flex shrink-0 items-center gap-3">
-        <button type="button" aria-label={t(`ลด ${label}`, `Fewer: ${label}`)} className={btn} disabled={value <= 0} onClick={() => onChange(value - 1)}>
+        <button type="button" aria-label={t(`ลด ${label}`, `Fewer: ${label}`)} className={btn} disabled={value <= 0} onClick={() => (haptic(), onChange(value - 1))}>
           −
         </button>
-        <span className="num w-6 text-center text-lg font-semibold">{value}</span>
-        <button type="button" aria-label={t(`เพิ่ม ${label}`, `More: ${label}`)} className={btn} disabled={value >= max} onClick={() => onChange(value + 1)}>
+        <span className="num w-6 text-center text-lg font-semibold">
+          <span key={value} className="anim-pop">
+            {value}
+          </span>
+        </span>
+        <button type="button" aria-label={t(`เพิ่ม ${label}`, `More: ${label}`)} className={btn} disabled={value >= max} onClick={() => (haptic(), onChange(value + 1))}>
           +
         </button>
       </div>
@@ -169,16 +184,22 @@ export function Stepper({ label, value, onChange, max = 10, hint }: { label: str
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  const pill = useIndicator<HTMLDivElement>(value)
   return (
-    <div role="radiogroup" aria-label={label} className="grid grid-flow-col gap-1 rounded-xl bg-paper p-1">
+    <div ref={pill.ref} role="radiogroup" aria-label={label} className="relative isolate grid grid-flow-col gap-1 rounded-xl bg-paper p-1">
+      <span aria-hidden className="indicator absolute top-0 left-0 -z-10 rounded-lg bg-surface shadow-sm" style={pill.style} />
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           role="radio"
           aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={`rounded-lg px-3 py-2 text-sm font-semibold ${value === o.value ? 'bg-surface text-accent shadow-sm' : 'text-muted'}`}
+          data-active={value === o.value}
+          onClick={() => {
+            if (o.value !== value) haptic()
+            onChange(o.value)
+          }}
+          className={`rounded-lg px-3 py-2 text-sm font-semibold ${value === o.value ? 'text-accent' : 'text-muted hover:text-ink'}`}
         >
           {o.label}
         </button>
@@ -210,7 +231,7 @@ export function Disclosure({ title, summary, children, defaultOpen = false, icon
       </button>
       {/* กาง/พับแบบนุ่มด้วย grid-template-rows */}
       <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`} ref={body}>
-        <div className="min-h-0 overflow-hidden">
+        <div className={`min-h-0 overflow-hidden transition-opacity duration-300 ${open ? 'opacity-100' : 'opacity-0'}`}>
           <div className="flex flex-col gap-4 border-t border-line p-4">{children}</div>
         </div>
       </div>

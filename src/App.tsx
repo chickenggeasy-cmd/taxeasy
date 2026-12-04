@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { calculateTax } from './engine/calculate'
 import { emptyInput, mergeInput } from './engine/defaults'
 import { EXAMPLE_IDS, EXAMPLES, type ExampleId } from './engine/examples'
 import type { TaxInput } from './engine/types'
-import { defaultTaxYear, fmt } from './lib/format'
+import { defaultTaxYear } from './lib/format'
 import { fetchRules, initialRules, type RulesState } from './lib/rules'
 import { readJSON, removeKey, writeJSON } from './lib/storage'
 import type { FeedbackCategory } from './lib/feedback'
@@ -24,6 +24,9 @@ import { DisplaySettings } from './components/DisplaySettings'
 import { hasOnboarded, Onboarding } from './components/Onboarding'
 import { taxYearText } from './lib/format'
 import { useLang, useT } from './lib/lang'
+import { haptic } from './lib/haptic'
+import { useIndicator } from './lib/useIndicator'
+import { AnimatedNumber } from './components/AnimatedNumber'
 
 type Tab = 'summary' | 'income' | 'deductions' | 'plan' | 'more' | 'filing' | 'market' | 'halfyear' | 'privacy' | 'feedback'
 
@@ -84,6 +87,53 @@ export default function App() {
 
   useEffect(() => writeJSON('taxeasy:tab', tab), [tab])
 
+  // ---- การเคลื่อนไหว ----
+  // ทิศของการเลื่อนหน้า: แท็บทางขวาเลื่อนมาจากขวา ทางซ้ายเลื่อนมาจากซ้าย (หน้าย่อยถือว่าอยู่ขวาสุด)
+  const tabOrder = (x: Tab) => {
+    const i = TABS.findIndex((tb) => tb.id === x)
+    return i < 0 ? TABS.length : i
+  }
+  const lastTab = useRef(tab)
+  const slideDir = useRef<'next' | 'prev'>('next')
+  if (lastTab.current !== tab) {
+    slideDir.current = tabOrder(tab) >= tabOrder(lastTab.current) ? 'next' : 'prev'
+    lastTab.current = tab
+  }
+  // จำตำแหน่งที่เลื่อนไว้ของแต่ละแท็บหลัก กลับมาแล้วอยู่ที่เดิม
+  const scrollPos = useRef<Partial<Record<Tab, number>>>({})
+  const pendingScroll = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (pendingScroll.current === null) return
+    window.scrollTo({ top: pendingScroll.current })
+    pendingScroll.current = null
+  }, [tab])
+  // การ์ดเด้งขึ้นทีละใบเฉพาะตอนเปิดแอป หลังจากนั้นสลับแท็บได้ทันที
+  useEffect(() => {
+    const id = window.setTimeout(() => document.documentElement.classList.add('motion-settled'), 1200)
+    return () => window.clearTimeout(id)
+  }, [])
+  // แถบหัวมีเงาเมื่อเลื่อนลง
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  // แถบผลลัพธ์ด้านล่างกะพริบเบา ๆ เมื่อยอดเปลี่ยน (ไม่กะพริบตอนเปิดแอป)
+  const [pulse, setPulse] = useState(0)
+  const firstBalance = useRef(true)
+  useEffect(() => {
+    if (firstBalance.current) {
+      firstBalance.current = false
+      return
+    }
+    setPulse((p) => p + 1)
+  }, [result.balance])
+  // ไฮไลต์เมนูที่เลื่อนตามแท็บ
+  const deskNav = useIndicator<HTMLElement>(tab)
+  const mobNav = useIndicator<HTMLElement>(tab, '[data-active="true"] [data-pill]')
+
   const update = (fn: (draft: TaxInput) => void) => {
     setState((s) => {
       const draft = structuredClone(s.input)
@@ -103,12 +153,20 @@ export default function App() {
     const blank = emptyInput()
     writeJSON(inputKey(year), blank)
     setState({ input: blank, example: false })
+    pendingScroll.current = 0
     setTab('income')
   }
 
-  const go = (t: Tab) => {
-    setTab(t)
-    window.scrollTo({ top: 0 })
+  const go = (next: Tab) => {
+    // กดแท็บที่อยู่แล้ว: เลื่อนกลับขึ้นบนสุด
+    if (next === tab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    scrollPos.current[tab] = window.scrollY
+    pendingScroll.current = TABS.some((tb) => tb.id === next) ? (scrollPos.current[next] ?? 0) : 0
+    haptic(6)
+    setTab(next)
   }
 
   // หน้าความเป็นส่วนตัวและแจ้งปัญหาเปิดได้จากหลายที่ กด "กลับ" แล้วกลับไปหน้าที่มา
@@ -172,12 +230,25 @@ export default function App() {
     ),
   }[tab]
 
+  const balanceAmount = (
+    <>
+      ฿<AnimatedNumber value={Math.abs(result.balance)} />
+    </>
+  )
   const balanceText =
-    result.balance < 0
-      ? t(`ได้คืน ฿${fmt(-result.balance)}`, `Refund ฿${fmt(-result.balance)}`)
-      : result.balance > 0
-        ? t(`จ่ายเพิ่ม ฿${fmt(result.balance)}`, `Pay ฿${fmt(result.balance)} more`)
-        : t('ไม่ต้องจ่ายเพิ่ม', 'Nothing more to pay')
+    result.balance < 0 ? (
+      <>
+        {t('ได้คืน', 'Refund')} {balanceAmount}
+      </>
+    ) : result.balance > 0 ? (
+      lang === 'en' ? (
+        <>Pay {balanceAmount} more</>
+      ) : (
+        <>จ่ายเพิ่ม {balanceAmount}</>
+      )
+    ) : (
+      t('ไม่ต้องจ่ายเพิ่ม', 'Nothing more to pay')
+    )
   const titles: Partial<Record<Tab, [string, string]>> = {
     market: ['ตลาดหุ้น', 'Global markets'],
     halfyear: ['ภ.ง.ด.94', 'P.N.D. 94 (half-year)'],
@@ -189,7 +260,11 @@ export default function App() {
 
   return (
     <div className="min-h-full">
-      <header className="sticky top-[env(safe-area-inset-top,0px)] z-20 border-b border-line bg-paper/95 backdrop-blur before:fixed before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top,0px)] before:bg-paper">
+      <header
+        className={`sticky top-[env(safe-area-inset-top,0px)] z-20 border-b bg-paper/85 backdrop-blur-xl backdrop-saturate-150 transition-[border-color,box-shadow] duration-300 before:fixed before:inset-x-0 before:top-0 before:h-[env(safe-area-inset-top,0px)] before:bg-paper ${
+          scrolled ? 'border-line shadow-[0_10px_24px_-20px_rgb(20_26_46/0.45)]' : 'border-transparent'
+        }`}
+      >
         <div className="gutter mx-auto flex max-w-6xl items-center justify-between gap-3 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <img src="./icons/icon.svg" alt="" width="36" height="36" className="h-9 w-9 shrink-0 rounded-xl shadow-sm" />
@@ -198,14 +273,16 @@ export default function App() {
               <p className="text-xs text-muted md:hidden">{title}</p>
             </div>
           </div>
-          <nav aria-label={t('เมนูหลัก', 'Main menu')} className="hidden gap-1 md:flex">
+          <nav ref={deskNav.ref} aria-label={t('เมนูหลัก', 'Main menu')} className="relative isolate hidden gap-1 md:flex">
+            <span aria-hidden className="indicator absolute top-0 left-0 -z-10 rounded-xl bg-accent-soft" style={deskNav.style} />
             {TABS.map((tb) => (
               <button
                 key={tb.id}
                 type="button"
                 onClick={() => go(tb.id)}
                 aria-current={tab === tb.id ? 'page' : undefined}
-                className={`rounded-xl px-3 py-2 font-semibold ${tab === tb.id ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink'}`}
+                data-active={tab === tb.id}
+                className={`rounded-xl px-3 py-2 font-semibold ${tab === tb.id ? 'text-accent' : 'text-muted hover:text-ink'}`}
               >
                 {t(...tb.label)}
               </button>
@@ -244,7 +321,7 @@ export default function App() {
                       role="radio"
                       aria-checked={state.example === id}
                       onClick={() => setState({ input: EXAMPLES[id].build(year, rules), example: id })}
-                      className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${state.example === id ? 'border-accent bg-accent text-accent-ink' : 'border-line text-muted hover:text-ink'}`}
+                      className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold ${state.example === id ? 'border-accent bg-accent text-accent-ink' : 'border-line text-muted hover:text-ink'}`}
                     >
                       {t(EXAMPLES[id].label, EXAMPLES[id].labelEn)}
                     </button>
@@ -266,7 +343,7 @@ export default function App() {
               </button>
             </div>
           )}
-          <div key={`${tab}-${year}`} className="anim-screen flex flex-col gap-4">
+          <div key={`${tab}-${year}`} className={`${slideDir.current === 'prev' ? 'anim-slide-prev' : 'anim-slide-next'} flex flex-col gap-4`}>
             {screen}
           </div>
         </main>
@@ -275,12 +352,14 @@ export default function App() {
             <div className="sticky top-24 flex flex-col gap-4">
               <Verdict result={result} />
               <div className="card rounded-3xl p-4">
-                {[
-                  [t('เงินได้ทั้งปี', 'Total income'), fmt(result.totalIncome)],
-                  [t('หักค่าใช้จ่าย + ลดหย่อน', 'Expenses + deductions'), fmt(result.totalExpense + result.elderlyExemption + result.totalDeductions)],
-                  [t('เงินได้สุทธิ', 'Net taxable income'), fmt(result.netIncome)],
-                  [t('ฐานภาษีสูงสุด', 'Top tax rate'), `${Math.round(result.marginalRate * 100)}%`],
-                ].map(([k, v]) => (
+                {(
+                  [
+                    [t('เงินได้ทั้งปี', 'Total income'), <AnimatedNumber value={result.totalIncome} />],
+                    [t('หักค่าใช้จ่าย + ลดหย่อน', 'Expenses + deductions'), <AnimatedNumber value={result.totalExpense + result.elderlyExemption + result.totalDeductions} />],
+                    [t('เงินได้สุทธิ', 'Net taxable income'), <AnimatedNumber value={result.netIncome} />],
+                    [t('ฐานภาษีสูงสุด', 'Top tax rate'), `${Math.round(result.marginalRate * 100)}%`],
+                  ] as [string, ReactNode][]
+                ).map(([k, v]) => (
                   <div key={k} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
                     <span className="text-muted">{k}</span>
                     <span className="num font-semibold">{v}</span>
@@ -305,28 +384,34 @@ export default function App() {
           <button
             type="button"
             onClick={() => go('summary')}
-            className={`gutter num flex w-full items-center justify-between py-2.5 text-[15px] font-semibold ${
-              result.balance < 0 ? 'bg-refund-soft text-refund' : result.balance > 0 ? 'bg-due-soft text-due' : 'bg-accent-soft text-accent'
+            className={`gutter num relative isolate flex w-full items-center justify-between overflow-hidden py-2.5 text-[15px] font-semibold backdrop-blur-xl ${
+              result.balance < 0 ? 'bg-refund-soft/95 text-refund' : result.balance > 0 ? 'bg-due-soft/95 text-due' : 'bg-accent-soft/95 text-accent'
             }`}
           >
+            {pulse > 0 && <span key={pulse} aria-hidden className="anim-pulse pointer-events-none absolute inset-0 -z-10" />}
             <span>{balanceText}</span>
-            <span className="text-sm font-normal text-ink">{t(`ภาษีทั้งปี ${fmt(result.tax)}`, `Tax for the year ${fmt(result.tax)}`)}</span>
+            <span className="text-sm font-normal text-ink">
+              {t('ภาษีทั้งปี', 'Tax for the year')} <AnimatedNumber value={result.tax} />
+            </span>
           </button>
         )}
         <nav
+          ref={mobNav.ref}
           aria-label={t('เมนูหลัก', 'Main menu')}
-          className="grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom,0px)]"
+          className="relative isolate grid grid-cols-5 border-t border-line bg-surface/90 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-xl backdrop-saturate-150"
           style={{ paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}
         >
+          <span aria-hidden className="indicator absolute top-0 left-0 -z-10 rounded-full bg-accent-soft" style={mobNav.style} />
           {TABS.map((tb) => (
             <button
               key={tb.id}
               type="button"
               onClick={() => go(tb.id)}
               aria-current={tab === tb.id ? 'page' : undefined}
+              data-active={tab === tb.id}
               className={`flex flex-col items-center gap-1 pt-2 pb-2 text-xs font-semibold ${tab === tb.id ? 'text-accent' : 'text-muted'}`}
             >
-              <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${tab === tb.id ? 'bg-accent-soft' : ''}`}>
+              <span data-pill className="grid h-8 w-14 place-items-center rounded-full">
                 <Icon d={tb.icon} />
               </span>
               {t(...tb.label)}
