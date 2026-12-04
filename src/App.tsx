@@ -282,7 +282,7 @@ export default function App() {
                 onClick={() => go(tb.id)}
                 aria-current={tab === tb.id ? 'page' : undefined}
                 data-active={tab === tb.id}
-                className={`flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold ${tab === tb.id ? 'text-accent' : 'text-muted hover:text-ink'}`}
+                className={`flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold ${tab === tb.id ? 'text-accent' : 'text-muted hover:bg-accent-soft/50 hover:text-ink'}`}
               >
                 {/* ไอคอนแบบเดียวกับเมนูล่างบนมือถือ (จอแคบกว่า 1024 แสดงแค่ชื่อ จะได้ไม่ล้น) */}
                 <span className="hidden lg:block">
@@ -352,7 +352,7 @@ export default function App() {
           </div>
         </main>
         {tab !== 'summary' && (
-          <aside className="hidden md:block">
+          <aside className="anim-slide-next hidden md:block">
             <div className="sticky top-24 flex flex-col gap-4">
               <Verdict result={result} />
               <div className="card rounded-3xl p-4">

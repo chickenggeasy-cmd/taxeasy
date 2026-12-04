@@ -78,7 +78,7 @@ export function MoneyField({
         {label}
       </label>
       <div
-        className={`flex items-center rounded-xl border bg-paper transition-[border-color,box-shadow] duration-200 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 ${capped ? 'border-due' : 'border-line'}`}
+        className={`field flex items-center rounded-xl border bg-paper transition-[border-color,box-shadow] duration-200 focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15 ${capped ? 'border-due' : 'border-line'}`}
       >
         <input
           id={id}
@@ -199,7 +199,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
             if (o.value !== value) haptic()
             onChange(o.value)
           }}
-          className={`rounded-lg px-3 py-2 text-sm font-semibold ${value === o.value ? 'text-accent' : 'text-muted hover:text-ink'}`}
+          className={`rounded-lg px-3 py-2 text-sm font-semibold ${value === o.value ? 'text-accent' : 'text-muted hover:bg-surface/60 hover:text-ink'}`}
         >
           {o.label}
         </button>
@@ -217,7 +217,7 @@ export function Disclosure({ title, summary, children, defaultOpen = false, icon
   }, [open])
   return (
     <div className={`rounded-2xl border transition-colors duration-200 ${open ? 'border-accent/40 bg-paper/60' : 'border-line'}`}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 px-3 py-3 text-left active:scale-100">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left active:scale-100">
         <span className="flex min-w-0 items-center gap-3">
           {icon && <IconTile name={icon} size={36} />}
           <span className="min-w-0">
